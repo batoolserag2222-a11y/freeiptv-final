@@ -1,4 +1,4 @@
-plugins { id("com.android.application") version "8.10.0"; id("org.jetbrains.kotlin.android") version "1.9.24" }
+plugins { id("com.android.application") version "8.10.0"; id("org.jetbrains.kotlin.android") version "2.2.10" }
 android {
   namespace = "com.freeiptv"; compileSdk = 36
   defaultConfig { applicationId = "com.freeiptv"; minSdk = 24; targetSdk = 34; versionCode = 48; versionName = "48.0" }
