@@ -1,0 +1,35 @@
+name: Build APK
+on: { workflow_dispatch: }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: 'temurin', java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.14' }
+      - id: check
+        name: Check signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then echo "has_keystore=true" >> "$GITHUB_OUTPUT"; else echo "has_keystore=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Decode keystore
+        if: ${{ steps.check.outputs.has_keystore == 'true' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > /tmp/freeiptv-final.keystore
+      - name: Build signed Release APK
+        if: ${{ steps.check.outputs.has_keystore == 'true' }}
+        run: gradle assembleRelease --project-dir android
+        env:
+          KEYSTORE_PATH: /tmp/freeiptv-final.keystore
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Build Debug APK (fallback)
+        if: ${{ steps.check.outputs.has_keystore != 'true' }}
+        run: gradle assembleDebug --project-dir android
+      - uses: actions/upload-artifact@v4
+        with: { name: FreeIPTV-APK-v48, path: android/app/build/outputs/apk/**/*.apk }
