@@ -1,1 +1,1 @@
-buildscript { dependencies { classpath("com.android.application:com.android.application.gradle.plugin:8.10.0") } }
+// Free IPTV v48 — plugins are declared in app/build.gradle
