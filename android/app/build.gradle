@@ -1,7 +1,7 @@
 plugins { id("com.android.application") version "8.10.0"; id("org.jetbrains.kotlin.android") version "2.2.10" }
 android {
   namespace = "com.freeiptv"; compileSdk = 36
-  defaultConfig { applicationId = "com.freeiptv"; minSdk = 24; targetSdk = 34; versionCode = 48; versionName = "48.0" }
+  defaultConfig { applicationId = "com.freeiptv"; minSdk = 24; targetSdk = 36; versionCode = 48; versionName = "48.0" }
   // التوقيع بمفتاح ثابت (من Secrets) — لو مش متظبط، بيتبني Debug للتجربة فقط.
   // تنبيه: APK الـ Debug من كل تشغيلة GitHub بيكون بمفتاح مختلف، فمش هيقبل تحديث فوق القديم.
   // للتوزيع الحقيقي: ضيف Secrets مرة واحدة ومتغيرهاش أبدًا.
