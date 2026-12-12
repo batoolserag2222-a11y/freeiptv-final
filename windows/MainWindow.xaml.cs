@@ -61,19 +61,36 @@ namespace FreeIPTV.Windows
       {
         var url = e.Request.Uri;
         if (!url.StartsWith("http://") && !url.StartsWith("https://")) return;
+        var deferral = e.GetDeferral();
         try
         {
           var req = new HttpRequestMessage(new HttpMethod(e.Request.Method), url);
-          foreach (var h in e.Request.Headers) req.Headers.TryAddWithoutValidation(h.Key, h.Value);
-          var deferral = e.GetDeferral();
+          foreach (var h in e.Request.Headers)
+          {
+            var k = h.Key.ToLowerInvariant();
+            if (k == "host" || k == "connection" || k == "content-length" || k == "transfer-encoding" || k == "keep-alive" || k == "proxy-connection" || k == "te" || k == "trailer" || k == "upgrade" || k == "referer") continue;
+            req.Headers.TryAddWithoutValidation(h.Key, h.Value);
+          }
           var res = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
           var stream = await res.Content.ReadAsStreamAsync();
-          var headers = "Access-Control-Allow-Origin: *\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\nAccess-Control-Allow-Headers: *\n"
-            + string.Join("", res.Content.Headers.SelectMany(h => h.Value.Select(v => h.Key + ": " + v + "\n")));
-          e.Response = core.Environment.CreateWebResourceResponse(stream, (int)res.StatusCode, res.ReasonPhrase, headers);
+          var sb = new System.Text.StringBuilder();
+          sb.Append("Access-Control-Allow-Origin: *\r\n");
+          sb.Append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n");
+          sb.Append("Access-Control-Allow-Headers: *\r\n");
+          foreach (var h in res.Content.Headers)
+            foreach (var v in h.Value) sb.Append(h.Key).Append(": ").Append(v).Append("\r\n");
+          e.Response = core.Environment.CreateWebResourceResponse(stream, (int)res.StatusCode, res.ReasonPhrase ?? "", sb.ToString());
+        }
+        catch
+        {
+          var bytes = System.Text.Encoding.UTF8.GetBytes("{\"error\":\"request failed\"}");
+          var ms = new System.IO.MemoryStream(bytes);
+          e.Response = core.Environment.CreateWebResourceResponse(ms, 502, "Bad Gateway", "Access-Control-Allow-Origin: *\r\nContent-Type: application/json\r\n");
+        }
+        finally
+        {
           deferral.Complete();
         }
-        catch { /* سيب الطلب يمشي عادي لو فشل */ }
       };
       var html = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "player.html");
       core.Navigate("file:///" + html.Replace("\\", "/"));
