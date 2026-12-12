@@ -11,8 +11,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import okhttp3.OkHttpClient
@@ -35,8 +33,7 @@ object AppCore {
   @SuppressLint("SetJavaScriptEnabled")
   fun setup(activity: Activity, webView: WebView, playerView: PlayerView) {
     val bridge = NativePlayerBridge(activity, webView, playerView)
-    webView.setBackgroundColor(Color.TRANSPARENT)
-    webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+    webView.setBackgroundColor(Color.BLACK)
     val s = webView.settings
     s.javaScriptEnabled = true; s.domStorageEnabled = true
     s.mediaPlaybackRequiresUserGesture = false
@@ -83,17 +80,6 @@ class NativePlayerBridge(
       try {
         release()
         val p = ExoPlayer.Builder(activity).build()
-        // v48: ExoPlayer يبلّغ صفحة الويب بالخطأ/الجاهزية — من غير ده الـ Fallback مكنش شغال
-        p.addListener(object : Player.Listener {
-          override fun onPlaybackStateChanged(state: Int) {
-            if (state == Player.STATE_READY) activity.runOnUiThread { try { webView.evaluateJavascript("window.__nativePlayerReady && window.__nativePlayerReady()", null) } catch (_: Exception) {} }
-          }
-          override fun onPlayerError(error: PlaybackException) {
-            playing = false
-            val kind = if (error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT || error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS || error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND) "network" else "engine"
-            activity.runOnUiThread { try { webView.evaluateJavascript("window.__nativePlayerError && window.__nativePlayerError('$kind')", null) } catch (_: Exception) {} }
-          }
-        })
         player = p
         playerView.player = p
         playerView.visibility = View.VISIBLE
