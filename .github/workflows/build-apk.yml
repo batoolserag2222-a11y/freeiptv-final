@@ -32,4 +32,4 @@ jobs:
         if: ${{ steps.check.outputs.has_keystore != 'true' }}
         run: gradle assembleDebug --project-dir android
       - uses: actions/upload-artifact@v4
-with: { name: FreeIPTV-APK-v48-${{ github.run_number }}, path: android/app/build/outputs/apk/**/*.apk }
+with: { name: "FreeIPTV-APK-v48-${{ github.run_number }}", path: android/app/build/outputs/apk/**/*.apk }
